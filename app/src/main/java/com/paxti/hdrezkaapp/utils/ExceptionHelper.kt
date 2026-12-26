@@ -101,13 +101,7 @@ object ExceptionHelper {
                     e !is SSLException &&
             e !is IOException
         ) {
-            try {
-                Firebase.crashlytics.recordException(e)
-            } catch (firebaseError: Exception) {
-                // TEMP local-only guard: this environment's google-services.json is a dummy
-                // project (see CLAUDE.md), so Crashlytics itself throws. Do not commit.
-                firebaseError.printStackTrace()
-            }
+            Firebase.crashlytics.recordException(e)
         }
 
         e.printStackTrace()
