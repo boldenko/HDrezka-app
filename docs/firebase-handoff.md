@@ -47,7 +47,7 @@ Ask the user before committing; don't fold the groups into one commit.
 
 - **After changing `google-services.json` you must `./gradlew clean`**: Gradle kept the stale
   generated values otherwise. Verify with
-  `grep project_id app/build/generated/res/google-services/release/values/values.xml` and
+  `grep project_id app/build/generated/res/processReleaseGoogleServices/values/values.xml` (path since google-services 4.6.0; `processDebugGoogleServices` for debug) and
   `aapt2 dump resources <apk> | grep -c "string/google_app_id"`.
 - Firebase deps: `platform('com.google.firebase:firebase-bom:29.0.0')` (2021, old) with
   `firebase-crashlytics-ktx` + `firebase-analytics-ktx`. Expect to **bump the BoM** for Remote

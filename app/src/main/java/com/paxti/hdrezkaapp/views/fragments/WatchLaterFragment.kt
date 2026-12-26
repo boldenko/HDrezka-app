@@ -63,7 +63,7 @@ class WatchLaterFragment : Fragment(), WatchLaterView {
 
         scrollView = currentView.findViewById(R.id.fragment_watch_later_nsv_films)
         scrollView.setOnScrollChangeListener(object : NestedScrollView.OnScrollChangeListener {
-            override fun onScrollChange(v: NestedScrollView?, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
+            override fun onScrollChange(v: NestedScrollView, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
                 val view = scrollView.getChildAt(scrollView.childCount - 1)
                 val diff = view.bottom - (scrollView.height + scrollView.scrollY)
 

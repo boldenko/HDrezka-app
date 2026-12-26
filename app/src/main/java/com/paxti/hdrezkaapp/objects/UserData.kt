@@ -5,6 +5,7 @@ import android.webkit.CookieManager
 import android.webkit.WebStorage
 import com.paxti.hdrezkaapp.utils.CookieStorage
 import com.paxti.hdrezkaapp.utils.FileManager
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.google.common.reflect.TypeToken
 import com.google.gson.Gson
 
@@ -44,6 +45,7 @@ object UserData {
     fun setLoggedIn(context: Context) {
         isLoggedIn = true
         FileManager.writeFile(USER_FILE, "1", false, context)
+        Telemetry.refreshState()
     }
 
     fun setAvatar(avatarLink: String?, context: Context) {
@@ -99,6 +101,7 @@ object UserData {
         FileManager.writeFile(SESSION_ID, "", false, context)
 
         avatarLink = null
+        Telemetry.refreshState()
     }
 
     fun saveUserSeriesUpdates(list: ArrayList<SeriesUpdateItem>?, context: Context){

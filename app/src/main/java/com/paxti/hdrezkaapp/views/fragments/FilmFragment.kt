@@ -208,7 +208,7 @@ class FilmFragment : Fragment(), FilmView {
     private fun initScroll() {
         scrollView = currentView.findViewById(R.id.fragment_film_sv_content)
         scrollView.setOnScrollChangeListener(object : NestedScrollView.OnScrollChangeListener {
-            override fun onScrollChange(v: NestedScrollView?, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
+            override fun onScrollChange(v: NestedScrollView, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
                 val view = scrollView.getChildAt(scrollView.childCount - 1)
                 val diff = view.bottom - (scrollView.height + scrollView.scrollY)
 
@@ -1314,6 +1314,7 @@ class FilmFragment : Fragment(), FilmView {
                     }
                 }
 
+                Telemetry.event("play_start", "player" to if (SettingsData.isPlayer == false && SettingsData.deviceType == DeviceType.TV) "tv_exo" else "external")
                 if (SettingsData.isPlayer == false && SettingsData.deviceType == DeviceType.TV) {
                     val intent = Intent(requireContext(), PlayerActivity::class.java)
                     intent.putExtra(PlayerActivity.FILM, filmPresenter.film)

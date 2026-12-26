@@ -9,8 +9,8 @@ import com.paxti.hdrezkaapp.interfaces.IConnection
 import com.paxti.hdrezkaapp.interfaces.IConnection.ErrorType
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.views.MainActivity
-import com.google.firebase.crashlytics.ktx.crashlytics
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.crashlytics.crashlytics
+import com.google.firebase.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch

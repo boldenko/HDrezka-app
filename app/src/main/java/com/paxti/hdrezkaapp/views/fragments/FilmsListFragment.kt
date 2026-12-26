@@ -49,7 +49,7 @@ open class FilmsListFragment : Fragment(), FilmsListView {
 
         scrollView = currentView.findViewById(R.id.fragment_films_list_nsv_films)
         scrollView.setOnScrollChangeListener(object : NestedScrollView.OnScrollChangeListener {
-            override fun onScrollChange(v: NestedScrollView?, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
+            override fun onScrollChange(v: NestedScrollView, scrollX: Int, scrollY: Int, oldScrollX: Int, oldScrollY: Int) {
                 if (SettingsData.deviceType == DeviceType.MOBILE) {
                     val view = scrollView.getChildAt(scrollView.childCount - 1)
                     val diff = view.bottom - (scrollView.height + scrollView.scrollY)

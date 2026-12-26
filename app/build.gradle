@@ -27,7 +27,7 @@ android {
         applicationId "com.paxti.hdrezkaapp"
         minSdkVersion 26
         targetSdkVersion 33
-        compileSdk 33
+        compileSdkVersion "android-36.1" // Firebase BoM 35 libraries need >= 34; targetSdk stays 33
         versionCode 47 // 25 for 2.1.1
         versionName "2.3.2"
 
@@ -121,10 +121,10 @@ dependencies {
     implementation 'jp.wasabeef:picasso-transformations:2.4.0'
     implementation 'jp.wasabeef:glide-transformations:4.3.0'
     // Import the BoM for the Firebase platform
-    implementation platform('com.google.firebase:firebase-bom:29.0.0')
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
     // When using the BoM, you don't specify versions in Firebase library dependencies
-    implementation 'com.google.firebase:firebase-crashlytics-ktx'
-    implementation 'com.google.firebase:firebase-analytics-ktx'
+    implementation 'com.google.firebase:firebase-crashlytics'
+    implementation 'com.google.firebase:firebase-analytics'
     implementation 'io.github.nikartm:image-support:2.0.0'
     implementation 'com.jakewharton:process-phoenix:2.1.2'
     // implementation 'jp.wasabeef:recyclerview-animators:4.0.2'

@@ -9,6 +9,7 @@ import com.paxti.hdrezkaapp.R
 import com.paxti.hdrezkaapp.constants.DeviceType
 import com.paxti.hdrezkaapp.constants.GridLayoutSizes
 import com.paxti.hdrezkaapp.utils.FileManager
+import com.paxti.hdrezkaapp.utils.Telemetry
 
 object SettingsData {
     const val UIMODE_FILE = "uimode"
@@ -108,7 +109,11 @@ object SettingsData {
             prefs?.edit()?.putString("ownProvider", newProvider)?.apply()
         }
 
+        if (newProvider != provider) {
+            Telemetry.event("provider_changed", "provider_host" to (Telemetry.hostOf(newProvider) ?: "invalid"))
+        }
         provider = newProvider
+        Telemetry.refreshState()
     }
 
     fun updateInitHint(context: Context) {

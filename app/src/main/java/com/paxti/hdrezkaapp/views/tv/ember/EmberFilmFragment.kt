@@ -39,6 +39,7 @@ import com.paxti.hdrezkaapp.objects.Voice
 import com.paxti.hdrezkaapp.presenters.EmberFilmPresenter
 import com.paxti.hdrezkaapp.utils.EmberFormat
 import com.paxti.hdrezkaapp.utils.ExceptionHelper
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.paxti.hdrezkaapp.views.fragments.FilmFragment
 import com.paxti.hdrezkaapp.views.tv.player.PlayerActivity
 import com.paxti.hdrezkaapp.views.viewsInterface.EmberFilmView
@@ -442,6 +443,7 @@ class EmberFilmFragment : Fragment(), EmberFilmView {
         // Mirrors FilmFragment's full TV playback branch (including the SettingsData.isPlayer
         // external-player gate) rather than only the PlayerActivity half — see
         // docs/ember-tv-detail-screen-plan.md, new fragment section.
+        Telemetry.event("play_start", "player" to if (SettingsData.isPlayer == false) "tv_exo" else "external")
         if (SettingsData.isPlayer == false) {
             val intent = Intent(ctx, PlayerActivity::class.java)
             intent.putExtra(PlayerActivity.FILM, film)

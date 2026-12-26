@@ -53,6 +53,7 @@ import com.paxti.hdrezkaapp.views.tv.NavigationMenu
 import com.paxti.hdrezkaapp.views.tv.interfaces.FragmentChangeListener
 import com.paxti.hdrezkaapp.views.tv.interfaces.NavigationStateListener
 import com.google.firebase.FirebaseApp
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.squareup.picasso.Picasso
 import kotlinx.coroutines.Dispatchers
@@ -133,9 +134,11 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
     }
 
     private fun initCreate() {
-        if (isInternetAvailable(applicationContext)) {
-            FirebaseApp.initializeApp(this)
+        // Before the connectivity check, so crashes and errors from offline starts are reported too.
+        FirebaseApp.initializeApp(this)
+        Telemetry.init(applicationContext)
 
+        if (isInternetAvailable(applicationContext)) {
             try {
                 setDefaultSSLSocketFactory(SocketFactory())
             } catch (e: Exception) {
@@ -171,6 +174,7 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
         if (savedInstanceState == null) {
             SettingsData.init(applicationContext)
             UserData.init(applicationContext)
+            Telemetry.refreshState()
 
             if (SettingsData.isInitHint == false) {
                 showInitHint()
@@ -321,6 +325,7 @@ class MainActivity : AppCompatActivity(), OnFragmentInteractionListener, IConnec
     override fun onFragmentInteraction(fragmentSource: Fragment?, fragmentReceiver: Fragment?, action: Action, isBackStack: Boolean, backStackTag: String?, data: Bundle?, callback: (() -> Unit)?, init: (() -> Unit)?) {
         val fTrans: FragmentTransaction = supportFragmentManager.beginTransaction()
         fragmentReceiver?.arguments = data
+        fragmentReceiver?.let { Telemetry.screen(it.javaClass.simpleName) }
 
         val animIn = R.anim.fade_in
         val animOut = R.anim.fade_out

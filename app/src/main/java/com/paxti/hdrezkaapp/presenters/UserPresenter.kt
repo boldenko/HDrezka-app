@@ -4,6 +4,7 @@ import android.content.Context
 import com.paxti.hdrezkaapp.models.UserModel
 import com.paxti.hdrezkaapp.objects.UserData
 import com.paxti.hdrezkaapp.utils.ExceptionHelper.catchException
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.paxti.hdrezkaapp.views.viewsInterface.UserView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -29,6 +30,7 @@ class UserPresenter(private val userView: UserView, private val context: Context
         GlobalScope.launch {
             try {
                 UserModel.login(name, password, context)
+                Telemetry.event("login", "success" to true)
 
                 withContext(Dispatchers.Main) {
                     UserData.setLoggedIn(context)
@@ -37,6 +39,7 @@ class UserPresenter(private val userView: UserView, private val context: Context
                 }
             } catch (e: Exception) {
                 // catchException(e, userView)
+                Telemetry.event("login", "success" to false, "error" to e.javaClass.simpleName)
                 withContext(Dispatchers.Main) {
                     e.message?.let { userView.showError(it) }
                 }

@@ -9,6 +9,7 @@ import com.paxti.hdrezkaapp.models.SearchModel
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.utils.ExceptionHelper.catchException
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.paxti.hdrezkaapp.views.viewsInterface.FilmsListView
 import com.paxti.hdrezkaapp.views.viewsInterface.SearchView
 import kotlinx.coroutines.*
@@ -56,6 +57,8 @@ class SearchPresenter(private val searchView: SearchView, private val filmsListV
 
     fun setQuery(text: String) {
         query = text
+        // Length only: the search text itself never leaves the device.
+        Telemetry.event("search", "query_length" to text.length)
 
         activeSearchFilms.clear()
         val itemsCount = activeListFilms.size
