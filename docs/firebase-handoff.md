@@ -1,9 +1,8 @@
 # Firebase work — handoff for the next agent
 
 Written 2026-12-25 at the end of the auth-restoration session; progress section updated 2026-12-26. Read this, then
-`docs/auth-restoration-findings.md` for the networking background. CLAUDE.md is partly stale
-(toolchain is AGP 8.13.2 / Gradle 8.13 / Kotlin 2.3.21; Room past v1; Ember TV UI; the "remove the
-Firebase plugins to compile" advice no longer applies).
+`docs/auth-restoration-findings.md` for the networking background. CLAUDE.md was brought up to
+date on 2026-12-26 (toolchain, Room v4, Observability section).
 
 ## Goal (from the user)
 
@@ -15,7 +14,7 @@ Firebase plugins to compile" advice no longer applies).
 
 ## Progress (updated 2026-12-26)
 
-Parts 1-2 are committed on `fixes` (not pushed). **Part 4 (Performance) is done but not committed yet**: see below.
+Parts 1, 2 and 4 are committed on `fixes` (not pushed). **Next: part 3, Remote Config.**
 
 | Commit | What |
 |---|---|
@@ -23,7 +22,7 @@ Parts 1-2 are committed on `fixes` (not pushed). **Part 4 (Performance) is done 
 | `0b68122` | Firebase plugins that hook into AGP 8; version 2.3.2 (47) |
 | `f5a8af6` | **Part 1 (goal 3) done**: BoM 35.3.0, non-ktx modules, `utils/Telemetry.kt`, Analytics events |
 | `e636e6f` | **Part 2 (goal 2) done**: network failures and silent spots reported as non-fatals |
-| (uncommitted) | **Part 4 (goal 4) done**: `firebase-perf` SDK + custom traces, no perf-plugin |
+| `67d2241` | **Part 4 (goal 4) done**: `firebase-perf` SDK + custom traces, no perf-plugin |
 
 Verified on emulator `Television_720p` and in the Crashlytics console: non-fatals arrive grouped by
 throw site, with keys `build_type`, `device_type`, `error_type`, `logged_in`, `network`,

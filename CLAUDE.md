@@ -26,9 +26,10 @@ Run a single unit test: `./gradlew test --tests "com.paxti.hdrezkaapp.SomeTest.m
 
 ### Build prerequisites (important)
 
-- **`app/google-services.json` is required and gitignored** (Firebase Crashlytics + Analytics plugins are applied in `app/build.gradle`). It is **not present** in a fresh clone, so the build fails until you supply one. If you only need to compile and Firebase is irrelevant to the change, the pragmatic fix is to temporarily remove the `google-services` / `firebase-crashlytics` plugin lines — do not commit that.
+- **`app/google-services.json` is required and gitignored** (the `google-services` and `firebase-crashlytics` plugins are applied in `app/build.gradle`). The real file for project `videoclient-55b05` is in place locally; never commit it. After replacing it, run `./gradlew clean` (stale generated values otherwise; they live in `app/build/generated/res/process{Debug,Release}GoogleServices/`).
 - Release builds are signed with the **debug** signing config (`signingConfig signingConfigs.debug`) and `minifyEnabled false`.
-- Toolchain: Gradle 7.5, AGP 7.4.2, Kotlin 1.6.21, `minSdk 26`, `target/compileSdk 33`, `buildToolsVersion 30.0.3`. Heads-up: `build.gradle` also defines `ext.kotlin_version = "1.5.20"` (used for `kotlin-stdlib`) which differs from the 1.6.21 Kotlin plugin.
+- Toolchain: Gradle 8.13, AGP 8.13.2, Kotlin 2.3.21 (`ext.kotlin_version`, also used for `kotlin-stdlib`), `minSdk 26`, `targetSdk 33`, `compileSdk "android-36.1"` (Firebase BoM 35 needs ≥ 34; android-34 isn't installed), `buildToolsVersion 30.0.3`.
+- `local.properties` may hold `tmdb.readAccessToken` (→ `BuildConfig.TMDB_READ_ACCESS_TOKEN`, empty if unset).
 
 ## Architecture
 
@@ -50,7 +51,7 @@ When adding a feature, follow the existing fan-out: add/extend the `*View` inter
 - Chosen on **first launch** (`activity_device_chooser` layout) and persisted to a plain file named `uimode` via `FileManager`. Read back in `MainActivity.attachBaseContext` / `SettingsData.initDeviceType`.
 - Switching device type **restarts the process** with `ProcessPhoenix.triggerRebirth`.
 - Mobile UI lives in `views/fragments/` + `views/adapters/` (RecyclerView, ViewPager).
-- TV UI lives in `views/tv/` and is built on **AndroidX Leanback** (`grid/` card presenters, `NavigationMenu`, `player/` Leanback video). The `player/` ExoPlayer integration is TV-only.
+- TV UI lives in `views/tv/` and is built on **AndroidX Leanback**; the newer "Ember" home/detail screens are in `views/tv/ember/` and `views/tv/HomeRowsFragment.kt` (`grid/` card presenters, `NavigationMenu`, `player/` Leanback video). The `player/` ExoPlayer integration is TV-only.
 - Layout/value variants: `res/layout-television/` and `res/values-television/` hold TV-specific resources; the default `res/layout/` etc. are mobile.
 - `utils/FragmentOpener` centralizes navigation and branches on `deviceType` (e.g. toggling `NavigationMenu.isFree` on TV). Route through it rather than doing manual `FragmentTransaction`s.
 
@@ -71,9 +72,18 @@ When adding a feature, follow the existing fan-out: add/extend the `*View` inter
 
 ### Persistence
 
-- **Room** DB `AppDatabase` (file `local_db_1`, `@Database version = 1`) with entities/DAOs in `db/` — `BookmarkEntity`/`BookmarksDAO` and `WatchLaterEntity`/`WatchLaterDAO`. Room uses **kapt** (`kapt "androidx.room:room-compiler"`); schemas export to `app/schemas`. Bumping entities requires a version bump + migration.
+- **Room** DB `AppDatabase` (file `local_db_1`, `@Database version = 4`) with entities/DAOs in `db/` — `BookmarkEntity`/`BookmarksDAO` and `WatchLaterEntity`/`WatchLaterDAO`. Room uses **kapt** (`kapt "androidx.room:room-compiler"`); schemas export to `app/schemas`. Bumping entities requires a version bump + migration.
 - **SharedPreferences** via `objects/SettingsData` (loaded once in `SettingsData.init`) — all user settings funnel through this singleton. `objects/UserData` holds the logged-in user.
 - Plain files via `utils/FileManager` (the `uimode` device-type flag).
+
+### Observability (Firebase)
+
+- **`utils/Telemetry.kt` is the only place that calls Firebase** (Crashlytics, Analytics, Performance). Add new Firebase calls there, not at call sites. Background and status: `docs/firebase-handoff.md`.
+- Errors: `ExceptionHelper.catchException` reports network failures as non-fatals (skipping offline and the site's 404/401 "nothing here"). For caught errors elsewhere use `Telemetry.nonFatal`, or `nonFatalHostOnly` for CDN/stream URLs.
+- Timings: `Telemetry.trace(name, attrs) { span -> … }` or `startTrace` + `span.stop(outcome)`. Each trace is tagged `device_type`, `build_type`, `outcome`; callers can add at most 2 attributes.
+- **No `perf-plugin`, on purpose**: its automatic network tracing rewrites ExoPlayer/download code and would send tokenized stream URLs. Don't add it back.
+- Privacy: never send cookies, credentials, search text, or URLs with queries; stream URLs carry tokens in the path too.
+- Debug builds also report to Firebase, tagged `build_type=debug`. `adb logcat | grep FirebasePerformance` shows traces in debug (enabled by `app/src/debug/AndroidManifest.xml`).
 
 ### Misc structure
 
