@@ -28,8 +28,8 @@ android {
         minSdkVersion 26
         targetSdkVersion 33
         compileSdkVersion "android-36.1" // Firebase BoM 35 libraries need >= 34; targetSdk stays 33
-        versionCode 47 // 25 for 2.1.1
-        versionName "2.3.2"
+        versionCode 48 // 25 for 2.1.1
+        versionName "2.4.0"
 
         // TMDB v4 API Read Access Token (Bearer auth), used to fetch per-episode stills/titles
         // for the TV episode row (see docs/episode-card-row-plan.md). Kept out of VCS in

@@ -32,11 +32,6 @@
             android:scaleType="centerCrop"
             android:contentDescription="@null" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_ember_scrim_left" />
-
         <TextView
             android:id="@+id/ember_episode_unavailable_badge"
             android:layout_width="wrap_content"

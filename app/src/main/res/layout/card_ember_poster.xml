@@ -24,29 +24,6 @@
             android:scaleType="centerCrop"
             android:contentDescription="@null" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:layout_gravity="bottom"
-            android:background="@drawable/bg_ember_scrim_bottom" />
-
-        <TextView
-            android:id="@+id/ember_poster_overlay_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="14dp"
-            android:fontFamily="sans-serif-black"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:textColor="@color/ember_text_hi"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:lineSpacingMultiplier="1.05" />
-
         <TextView
             android:id="@+id/ember_poster_genre_badge"
             android:layout_width="wrap_content"

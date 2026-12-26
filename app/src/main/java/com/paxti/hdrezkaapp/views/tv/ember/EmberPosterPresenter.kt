@@ -27,7 +27,6 @@ class EmberPosterPresenter : Presenter() {
         val v = viewHolder.view
 
         val poster = v.findViewById<ImageView>(R.id.ember_poster_image)
-        val overlayTitle = v.findViewById<TextView>(R.id.ember_poster_overlay_title)
         val genreBadge = v.findViewById<TextView>(R.id.ember_poster_genre_badge)
         val ratingPill = v.findViewById<LinearLayout>(R.id.ember_poster_rating_pill)
         val ratingText = v.findViewById<TextView>(R.id.ember_poster_rating_text)
@@ -35,7 +34,6 @@ class EmberPosterPresenter : Presenter() {
         val belowMeta = v.findViewById<TextView>(R.id.ember_poster_below_meta)
 
         val title = film.title?.takeIf { it.isNotBlank() } ?: film.origTitle.orEmpty()
-        overlayTitle.text = title
         belowTitle.text = title
 
         val genreSummary = film.genres?.firstOrNull().orEmpty()
