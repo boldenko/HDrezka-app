@@ -4,6 +4,7 @@ import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.constants.FilmType
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.objects.SettingsData
+import com.paxti.hdrezkaapp.utils.Telemetry
 import org.jsoup.nodes.Document
 import org.jsoup.select.Elements
 import java.net.URLEncoder
@@ -11,7 +12,7 @@ import java.net.URLEncoder
 object SearchModel {
     private const val SEARCH_URL = "/engine/ajax/search.php"
 
-    fun getFilmsListByQuery(text: String): ArrayList<Film> {
+    fun getFilmsListByQuery(text: String): ArrayList<Film> = Telemetry.trace("search", "kind" to "quick") { span ->
         val doc: Document = BaseModel.getJsoup(SettingsData.provider + SEARCH_URL).data("q", text).post()
 
         val films: ArrayList<Film> = ArrayList()
@@ -41,14 +42,15 @@ object SearchModel {
             films.add(film)
         }
 
-        return films
+        span.metric("items", films.size.toLong())
+        films
     }
 
-    fun getFilmsFromSearchPage(query: String, page: Int): ArrayList<Film> {
+    fun getFilmsFromSearchPage(query: String, page: Int): ArrayList<Film> = Telemetry.trace("search", "kind" to "page") { span ->
         val doc: Document = BaseModel.getJsoup(SettingsData.provider + "/search/?do=search&subaction=search&q=${URLEncoder.encode(query, "UTF-8")}&page=$page")
             .header("Cookie", CookieManager.getInstance().getCookie(SettingsData.provider))
             .get()
 
-        return FilmsListModel.getFilmsFromPage(doc)
+        FilmsListModel.getFilmsFromPage(doc).also { span.metric("items", it.size.toLong()) }
     }
 }

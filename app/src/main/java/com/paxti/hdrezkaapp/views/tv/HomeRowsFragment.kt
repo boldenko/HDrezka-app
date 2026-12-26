@@ -20,6 +20,7 @@ import com.paxti.hdrezkaapp.models.NewestFilmsModel
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.utils.ExceptionHelper
 import com.paxti.hdrezkaapp.utils.FragmentOpener
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.paxti.hdrezkaapp.utils.UrlUtils
 import com.paxti.hdrezkaapp.constants.FilmType
 import com.paxti.hdrezkaapp.views.tv.ember.EmberBackdropPresenter
@@ -106,6 +107,8 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
     }
 
     private fun loadNewest() {
+        // From request to the row being filled on screen (fetch + parse + main-thread hand-off).
+        val span = Telemetry.startTrace("tv_home_load")
         GlobalScope.launch(Dispatchers.IO) {
             try {
                 val films = NewestFilmsModel.getNewFilms("0")
@@ -122,8 +125,11 @@ class HomeRowsFragment : RowsSupportFragment(), OnItemViewClickedListener, IConn
                 val capped = if (films.size > MAX_ITEMS_PER_ROW) ArrayList(films.subList(0, MAX_ITEMS_PER_ROW)) else films
                 withContext(Dispatchers.Main) {
                     if (isAdded) newestRowAdapter.addAll(0, capped)
+                    span.metric("items", capped.size.toLong())
+                    span.stop(if (isAdded) "ok" else "abandoned")
                 }
             } catch (e: Exception) {
+                span.stop("error")
                 ExceptionHelper.catchException(e, this@HomeRowsFragment)
             }
         }

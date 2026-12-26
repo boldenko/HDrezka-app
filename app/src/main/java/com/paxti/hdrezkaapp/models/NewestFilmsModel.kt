@@ -6,6 +6,7 @@ import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.objects.SeriesUpdateItem
 import com.paxti.hdrezkaapp.objects.SettingsData
+import com.paxti.hdrezkaapp.utils.Telemetry
 import org.jsoup.HttpStatusException
 import org.jsoup.nodes.Document
 
@@ -24,19 +25,23 @@ object NewestFilmsModel {
             link += "&genre=$type"
         }
 
-        val doc: Document = BaseModel.getJsoup(link).get()
-        return FilmsListModel.getFilmsFromPage(doc)
+        return Telemetry.trace("film_list", "source" to "filter") { span ->
+            val doc: Document = BaseModel.getJsoup(link).get()
+            FilmsListModel.getFilmsFromPage(doc).also { span.metric("items", it.size.toLong()) }
+        }
     }
 
     fun getNewFilms(type: String): ArrayList<Film> {
         val data: ArrayMap<String, String> = ArrayMap()
         data["id"] = type
 
-        val result: Document? = BaseModel.getJsoup(SettingsData.provider + NEW).data(data).post()
-        if (result != null) {
-            return FilmsListModel.getFilmsFromPage(result)
-        } else {
-            throw HttpStatusException("failed to get new films", 404, SettingsData.provider)
+        return Telemetry.trace("film_list", "source" to "slider") { span ->
+            val result: Document? = BaseModel.getJsoup(SettingsData.provider + NEW).data(data).post()
+            if (result != null) {
+                FilmsListModel.getFilmsFromPage(result).also { span.metric("items", it.size.toLong()) }
+            } else {
+                throw HttpStatusException("failed to get new films", 404, SettingsData.provider)
+            }
         }
     }
 

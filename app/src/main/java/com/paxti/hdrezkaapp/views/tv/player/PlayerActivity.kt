@@ -27,7 +27,7 @@ class PlayerActivity : FragmentActivity() {
     }
 
     @SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         mPlaybackFragment?.onDispatchKeyEvent(event)
         return super.dispatchKeyEvent(event)
     }

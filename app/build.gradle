@@ -125,6 +125,10 @@ dependencies {
     // When using the BoM, you don't specify versions in Firebase library dependencies
     implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.firebase:firebase-analytics'
+    // Performance Monitoring SDK only, deliberately without the perf-plugin: the plugin's
+    // automatic network tracing would also capture ExoPlayer/download CDN URLs, whose paths
+    // carry tokens. Timings come from custom traces in utils/Telemetry instead.
+    implementation 'com.google.firebase:firebase-perf'
     implementation 'io.github.nikartm:image-support:2.0.0'
     implementation 'com.jakewharton:process-phoenix:2.1.2'
     // implementation 'jp.wasabeef:recyclerview-animators:4.0.2'

@@ -6,6 +6,8 @@ import android.util.Log
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.CustomKeysAndValues
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.perf.FirebasePerformance
+import com.google.firebase.perf.metrics.Trace
 import com.paxti.hdrezkaapp.BuildConfig
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.objects.UserData
@@ -13,7 +15,7 @@ import org.jsoup.HttpStatusException
 import java.net.URI
 
 /**
- * The only place that talks to Firebase Analytics / Crashlytics.
+ * The only place that talks to Firebase Analytics / Crashlytics / Performance.
  *
  * Privacy rules for everything sent from here: no cookie values, no passwords or usernames,
  * no search text, and no URL with a query string (stream URLs carry tokens). Hosts and paths
@@ -25,6 +27,9 @@ object Telemetry {
     // Analytics limits: user property values ≤ 36 chars, event param string values ≤ 100.
     private const val MAX_USER_PROPERTY = 36
     private const val MAX_PARAM = 100
+    // Perf limits: attribute values ≤ 100 chars, at most 5 custom attributes per trace
+    // (device_type and build_type take two, so callers get three, outcome included).
+    private const val MAX_TRACE_ATTRS = 5
 
     private var analytics: FirebaseAnalytics? = null
     private var appContext: Context? = null
@@ -191,6 +196,79 @@ object Telemetry {
                 }
                 return SanitizedException(text, causeClean).also { it.stackTrace = e.stackTrace }
             }
+        }
+    }
+
+    // ---- Performance Monitoring ----
+
+    /**
+     * A running custom trace. Every call is safe when Perf is unavailable (null trace), so
+     * timing code never changes app behaviour. Attribute values follow the privacy rules
+     * above: no URLs, titles or search text.
+     */
+    class Span internal constructor(private val trace: Trace?) {
+        private var stopped = false
+
+        fun attr(key: String, value: Any?) {
+            if (value == null) return
+            try {
+                if ((trace?.attributes?.size ?: MAX_TRACE_ATTRS) < MAX_TRACE_ATTRS || trace?.getAttribute(key) != null) {
+                    trace?.putAttribute(key, value.toString().take(MAX_PARAM))
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "trace attribute $key", e)
+            }
+        }
+
+        fun metric(name: String, value: Long) {
+            try {
+                trace?.putMetric(name, value)
+            } catch (e: Exception) {
+                Log.w(TAG, "trace metric $name", e)
+            }
+        }
+
+        /** Stops the trace once; later calls do nothing. [outcome] is e.g. ok / error / abandoned. */
+        fun stop(outcome: String) {
+            if (stopped) return
+            stopped = true
+            attr("outcome", outcome)
+            try {
+                trace?.stop()
+            } catch (e: Exception) {
+                Log.w(TAG, "trace stop", e)
+            }
+        }
+    }
+
+    /** Starts a custom trace for spans that end in a callback (e.g. the player); stop it with [Span.stop]. */
+    fun startTrace(name: String, vararg attrs: Pair<String, Any?>): Span {
+        val trace = try {
+            FirebasePerformance.getInstance().newTrace(name).also { t ->
+                t.putAttribute("device_type", SettingsData.deviceType?.name ?: "UNSET")
+                t.putAttribute("build_type", BuildConfig.BUILD_TYPE)
+                t.start()
+            }
+        } catch (e: Exception) {
+            // FirebaseApp not initialized, or Perf missing: run untimed.
+            Log.w(TAG, "Performance unavailable", e)
+            null
+        }
+        return Span(trace).also { span -> for ((k, v) in attrs) span.attr(k, v) }
+    }
+
+    /** Times [block] as custom trace [name]; `outcome` is ok, or error when it throws (the exception is rethrown). */
+    inline fun <T> trace(name: String, vararg attrs: Pair<String, Any?>, block: (Span) -> T): T {
+        val span = startTrace(name, *attrs)
+        // Track failure rather than success: a non-local `return` from [block] must count as ok.
+        var failed = false
+        try {
+            return block(span)
+        } catch (e: Throwable) {
+            failed = true
+            throw e
+        } finally {
+            span.stop(if (failed) "error" else "ok")
         }
     }
 }

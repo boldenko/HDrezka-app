@@ -7,6 +7,7 @@ import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.constants.FilmType
 import com.paxti.hdrezkaapp.models.BaseModel.getChecked
 import com.paxti.hdrezkaapp.objects.*
+import com.paxti.hdrezkaapp.utils.Telemetry
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import org.jsoup.HttpStatusException
@@ -38,14 +39,12 @@ object FilmModel {
     const val AWAITING_TEXT = "В ожидании"
 
     fun getMainData(film: Film): Film {
-        try {
+        Telemetry.trace("film_page", "lookup" to if (film.filmId == null) "link" else "id") {
             if (film.filmId == null) {
                 getMainDataByLink(film)
             } else {
                 getMainDataById(film)
             }
-        } catch (e: Exception) {
-            throw e
         }
 
         film.hasMainData = true
@@ -552,7 +551,7 @@ object FilmModel {
         }
     }
 
-    fun getStreamsByTranslationId(filmId: Number, translation: Voice) {
+    fun getStreamsByTranslationId(filmId: Number, translation: Voice) = Telemetry.trace("stream_request", "kind" to "movie") {
         val data: ArrayMap<String, String> = ArrayMap()
         data["id"] = filmId.toString()
         data["translator_id"] = translation.id
@@ -662,7 +661,7 @@ object FilmModel {
         return out
     }
 
-    fun parseSteams(streams: String?): ArrayList<Stream> {
+    fun parseSteams(streams: String?): ArrayList<Stream> = Telemetry.trace("stream_decode") { span ->
         val parsedStreams: ArrayList<Stream> = ArrayList()
 
         if (streams != null && streams.isNotEmpty()) {
@@ -684,7 +683,8 @@ object FilmModel {
             }
         }
 
-        return parsedStreams
+        span.metric("streams", parsedStreams.size.toLong())
+        parsedStreams
     }
 
     private fun decodeUrl(str: String): String {
@@ -750,7 +750,7 @@ object FilmModel {
         return seasonList
     }
 
-    fun getStreamsByEpisodeId(translation: Voice, filmId: Int, season: String, episode: String) {
+    fun getStreamsByEpisodeId(translation: Voice, filmId: Int, season: String, episode: String) = Telemetry.trace("stream_request", "kind" to "episode") {
         val data: ArrayMap<String, String> = ArrayMap()
         data["id"] = filmId.toString()
         data["translator_id"] = translation.id

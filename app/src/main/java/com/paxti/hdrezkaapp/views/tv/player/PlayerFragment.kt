@@ -61,6 +61,8 @@ class PlayerFragment : VideoSupportFragment() {
     var mPlaybackActionListener: PlaybackActionListener? = null
     var mSpeed: Float = SPEED_START_VALUE
     private var mSubtitles: SubtitleView? = null
+    // Time from player creation to the first rendered video frame; ended early on error/stop.
+    private var firstFrameSpan: Telemetry.Span? = null
     private val mSubtitleSize: Int = 100
     var selectedSubtitle: Int = 0
     var selectedQuality: Int = 0
@@ -183,6 +185,8 @@ class PlayerFragment : VideoSupportFragment() {
     }
 
     private fun initializePlayer() {
+        firstFrameSpan?.stop("abandoned")
+        firstFrameSpan = Telemetry.startTrace("tv_player_first_frame", "quality" to mStream?.quality)
         val renderFactory = DefaultRenderersFactory(requireContext())
         renderFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         renderFactory.setEnableDecoderFallback(true)
@@ -198,7 +202,12 @@ class PlayerFragment : VideoSupportFragment() {
                 }
             }
 
+            override fun onRenderedFirstFrame() {
+                firstFrameSpan?.stop("ok")
+            }
+
             override fun onPlayerError(error: PlaybackException) {
+                firstFrameSpan?.stop("error")
                 // Stream host only: the URL path/query carries the CDN token.
                 Telemetry.nonFatalHostOnly(
                     error,
@@ -264,6 +273,9 @@ class PlayerFragment : VideoSupportFragment() {
     }
 
     private fun releasePlayer() {
+        // No-op when the first frame was already rendered.
+        firstFrameSpan?.stop("abandoned")
+        firstFrameSpan = null
         if (mPlayer != null) {
             mPlayer!!.release()
             mPlayer = null
