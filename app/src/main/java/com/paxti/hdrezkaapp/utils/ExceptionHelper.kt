@@ -9,8 +9,6 @@ import com.paxti.hdrezkaapp.interfaces.IConnection
 import com.paxti.hdrezkaapp.interfaces.IConnection.ErrorType
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.views.MainActivity
-import com.google.firebase.crashlytics.crashlytics
-import com.google.firebase.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -91,22 +89,55 @@ object ExceptionHelper {
     }
 
     fun catchException(e: Exception, view: IConnection) {
-
-        if (e !is IllegalArgumentException &&
-            e !is UnknownHostException &&
-            e !is SocketTimeoutException &&
-            e !is ConnectException &&
-            e !is HttpStatusException &&
-                    e !is SocketException &&
-                    e !is SSLException &&
-            e !is IOException
-        ) {
-            Firebase.crashlytics.recordException(e)
-        }
-
         e.printStackTrace()
 
-        val type: ErrorType = when (e) {
+        val type = errorTypeOf(e)
+        report(e, type)
+
+        view.showConnectionError(type, e.toString())
+    }
+
+    private fun isNetworkFailure(e: Exception): Boolean =
+        e is IllegalArgumentException ||
+            e is UnknownHostException ||
+            e is SocketTimeoutException ||
+            e is ConnectException ||
+            e is HttpStatusException ||
+            e is SocketException ||
+            e is SSLException ||
+            e is IOException
+
+    /**
+     * Network failures used to be skipped here, which hid every "site changed / 403 / gateway /
+     * Anubis" break. They are now reported as non-fatals, except while the device is offline.
+     * Runs off the main thread because the offline check can ping.
+     */
+    private fun report(e: Exception, type: ErrorType) {
+        if (!isNetworkFailure(e)) {
+            Telemetry.nonFatal(e, "error_type" to type.name)
+            return
+        }
+
+        // The site answers 404 / 401 for "nothing here" (end of a list, empty search): expected, not a failure.
+        if (type == ErrorType.EMPTY || type == ErrorType.EMPTY_SEARCH) return
+
+        GlobalScope.launch(Dispatchers.IO) {
+            if (Telemetry.isOffline()) return@launch
+            val http = e as? HttpStatusException
+            Telemetry.nonFatal(
+                e,
+                "error_type" to type.name,
+                "network" to true,
+                "http_status" to http?.statusCode,
+                "url_path" to http?.let { Telemetry.pathOf(it.url) },
+                "url_host" to http?.let { Telemetry.hostOf(it.url) },
+                "provider_host" to Telemetry.hostOf(SettingsData.provider)
+            )
+        }
+    }
+
+    private fun errorTypeOf(e: Exception): ErrorType {
+        return when (e) {
             is SocketTimeoutException -> ErrorType.TIMEOUT
             is HttpStatusException -> {
                 when (e.statusCode) {
@@ -126,7 +157,5 @@ object ExceptionHelper {
             is IOException -> ErrorType.PROVIDER_TIMEOUT
             else -> ErrorType.ERROR
         }
-
-        view.showConnectionError(type, e.toString())
     }
 }

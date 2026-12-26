@@ -17,12 +17,15 @@ import com.paxti.hdrezkaapp.db.WatchLaterEntity
 import com.paxti.hdrezkaapp.models.AppDatabase
 import com.paxti.hdrezkaapp.models.FilmModel
 import com.paxti.hdrezkaapp.objects.*
+import com.paxti.hdrezkaapp.utils.Telemetry
 import com.paxti.hdrezkaapp.utils.UrlUtils
 import com.paxti.hdrezkaapp.views.fragments.FilmFragment
 import com.paxti.hdrezkaapp.views.tv.player.seek.StoryboardSeekDataProvider
 import com.google.android.exoplayer2.C
 import com.google.android.exoplayer2.DefaultRenderersFactory
 import com.google.android.exoplayer2.Format
+import com.google.android.exoplayer2.PlaybackException
+import com.google.android.exoplayer2.Player
 import com.google.android.exoplayer2.SimpleExoPlayer
 import com.google.android.exoplayer2.ext.leanback.LeanbackPlayerAdapter
 import com.google.android.exoplayer2.extractor.DefaultExtractorsFactory
@@ -185,6 +188,27 @@ class PlayerFragment : VideoSupportFragment() {
         renderFactory.setEnableDecoderFallback(true)
         mTrackSelector = DefaultTrackSelector(requireContext())
         mPlayer = SimpleExoPlayer.Builder(requireContext(), renderFactory).setTrackSelector(mTrackSelector as DefaultTrackSelector).build()
+        mPlayer?.addListener(object : Player.Listener {
+            private var reportedReady = false
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY && !reportedReady) {
+                    reportedReady = true
+                    Telemetry.breadcrumb("player: ready (${Telemetry.hostOf(mStream?.url)})")
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                // Stream host only: the URL path/query carries the CDN token.
+                Telemetry.nonFatalHostOnly(
+                    error,
+                    "stage" to "tv_player",
+                    "error_code" to error.errorCodeName,
+                    "stream_host" to Telemetry.hostOf(mStream?.url),
+                    "quality" to mStream?.quality
+                )
+            }
+        })
 
         mSubtitles = view?.findViewById(R.id.leanback_subtitles)
         val textComponent = mPlayer?.textComponent

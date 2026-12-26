@@ -8,6 +8,7 @@ import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.objects.UserData
 import com.paxti.hdrezkaapp.utils.AnubisSolver
 import com.paxti.hdrezkaapp.utils.CookieStorage
+import com.paxti.hdrezkaapp.utils.Telemetry
 import org.json.JSONObject
 import org.jsoup.Connection
 import org.jsoup.HttpStatusException
@@ -55,6 +56,7 @@ object UserModel {
         data["login_name"] = name
         data["login_password"] = password
         data["login_not_save"] = "0"
+        Telemetry.breadcrumb("login: start")
 
         val res: Connection.Response = BaseModel.getJsoup(SettingsData.provider + LOGIN_AJAX)
             .data(data)
@@ -64,15 +66,19 @@ object UserModel {
 
         val body = res.body()
         if (AnubisSolver.isChallenge(body)) {
-            Log.w(TAG, "Login got an Anubis challenge from ${res.url()} (status ${res.statusCode()})")
-            throw HttpStatusException("Login blocked by bot check", res.statusCode(), res.url().toString())
+            Log.w(TAG, "Login got an Anubis challenge from ${Telemetry.sanitizeUrl(res.url().toString())} (status ${res.statusCode()})")
+            val e = HttpStatusException("Login blocked by bot check", res.statusCode(), res.url().toString())
+            Telemetry.nonFatal(e, "stage" to "login", "anubis" to true, "http_status" to res.statusCode(), "url_host" to res.url().host)
+            throw e
         }
 
         val jsonObject = try {
             JSONObject(body)
         } catch (e: Exception) {
-            Log.w(TAG, "Login: non-JSON response from ${res.url()} (status ${res.statusCode()})")
-            throw HttpStatusException("failed to login", res.statusCode(), res.url().toString())
+            Log.w(TAG, "Login: non-JSON response from ${Telemetry.sanitizeUrl(res.url().toString())} (status ${res.statusCode()})")
+            val err = HttpStatusException("failed to login", res.statusCode(), res.url().toString())
+            Telemetry.nonFatal(err, "stage" to "login", "anubis" to false, "http_status" to res.statusCode(), "url_host" to res.url().host)
+            throw err
         }
 
         if (jsonObject.optBoolean("success", false)) {
@@ -82,6 +88,7 @@ object UserModel {
             // File backup of the auth pair, used to restore the session if CookieManager loses it.
             UserData.saveSession(res.cookie("dle_user_id"), res.cookie("dle_password"), res.cookie("PHPSESSID"), context)
             Log.d(TAG, "Login ok via ${res.url().host}; premium header=${res.header("x-premium-user")}")
+            Telemetry.breadcrumb("login: ok via ${res.url().host}")
         } else {
             throw Exception(parseLoginMessage(jsonObject.opt("message")))
         }

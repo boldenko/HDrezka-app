@@ -4,6 +4,7 @@ import android.webkit.CookieManager
 import android.util.Log
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.utils.AnubisSolver
+import com.paxti.hdrezkaapp.utils.Telemetry
 import org.jsoup.Connection
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -105,12 +106,17 @@ object BaseModel {
             if (base != current) {
                 Log.d(TAG, "Provider $current resolves to $base; pinning for this session")
                 SettingsData.provider = base
+                Telemetry.breadcrumb("provider: ${Telemetry.hostOf(current)} pinned to ${u.host}")
+                Telemetry.refreshState()
             }
             // Mark the live host as resolved too, so the next call (which now reads the pinned
             // provider) short-circuits instead of probing again.
             resolvedFor = SettingsData.provider
         } catch (e: Exception) {
             Log.w(TAG, "Failed to resolve provider redirect for $current", e)
+            if (!Telemetry.isOffline()) {
+                Telemetry.nonFatal(e, "stage" to "resolve_provider", "provider_host" to Telemetry.hostOf(current))
+            }
         }
     }
 
