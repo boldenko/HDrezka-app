@@ -2,9 +2,11 @@ package com.paxti.hdrezkaapp.models
 
 import android.content.Context
 import android.util.ArrayMap
+import android.util.Log
 import android.webkit.CookieManager
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.objects.UserData
+import com.paxti.hdrezkaapp.utils.AnubisSolver
 import com.paxti.hdrezkaapp.utils.CookieStorage
 import org.json.JSONObject
 import org.jsoup.Connection
@@ -13,6 +15,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
 object UserModel {
+    private const val TAG = "UserModel"
     private const val USER_PAGE: String = "/user/"
     private const val LOGIN_AJAX: String = "/ajax/login/"
     private const val REGISTER_AJAX: String = "/engine/ajax/quick_register.php"
@@ -56,23 +59,41 @@ object UserModel {
         val res: Connection.Response = BaseModel.getJsoup(SettingsData.provider + LOGIN_AJAX)
             .data(data)
             .method(Connection.Method.POST)
+            .ignoreHttpErrors(true)
             .execute()
 
-        val doc = res.parse()
+        val body = res.body()
+        if (AnubisSolver.isChallenge(body)) {
+            Log.w(TAG, "Login got an Anubis challenge from ${res.url()} (status ${res.statusCode()})")
+            throw HttpStatusException("Login blocked by bot check", res.statusCode(), res.url().toString())
+        }
 
-        if (doc != null) {
-            val bodyString: String = doc.select("body").text()
-            val jsonObject = JSONObject(bodyString)
+        val jsonObject = try {
+            JSONObject(body)
+        } catch (e: Exception) {
+            Log.w(TAG, "Login: non-JSON response from ${res.url()} (status ${res.statusCode()})")
+            throw HttpStatusException("failed to login", res.statusCode(), res.url().toString())
+        }
 
-            val isSuccess: Boolean = jsonObject.getBoolean("success")
-            if (isSuccess) {
-                UserData.setCookies(res.cookie("dle_user_id"), res.cookie("dle_password"), res.cookie("PHPSESSID"), context, true)
-            } else {
-                val msg = jsonObject.getString("message")
-                throw Exception(msg)
-            }
+        if (jsonObject.optBoolean("success", false)) {
+            // Keep every cookie the site set (dle_user_id, dle_password, dle_user_token,
+            // device_rzk_id, PHPSESSID, ...) with its own domain/expiry, not just a chosen few.
+            BaseModel.persistCookies(res)
+            // File backup of the auth pair, used to restore the session if CookieManager loses it.
+            UserData.saveSession(res.cookie("dle_user_id"), res.cookie("dle_password"), res.cookie("PHPSESSID"), context)
+            Log.d(TAG, "Login ok via ${res.url().host}; premium header=${res.header("x-premium-user")}")
         } else {
-            throw HttpStatusException("failed to login", 400, SettingsData.provider)
+            throw Exception(parseLoginMessage(jsonObject.opt("message")))
+        }
+    }
+
+    // The site used to send `message` as a string; it now sends an object keyed by field,
+    // e.g. {"email": "Введен неверный email или пароль"}.
+    private fun parseLoginMessage(message: Any?): String {
+        return when (message) {
+            is String -> message
+            is JSONObject -> message.keys().asSequence().map { message.optString(it) }.filter { it.isNotEmpty() }.joinToString("\n")
+            else -> "failed to login"
         }
     }
 

@@ -60,10 +60,15 @@ object UserData {
         password?.let { cm.setCookie(SettingsData.provider, "dle_password=${it}") }
         session?.let { cm.setCookie(SettingsData.provider, "PHPSESSID=${it}") }
         cm.acceptCookie()
+        cm.flush()
 
         if (isSave) {
             saveCookies(user_id, password, session, context)
         }
+    }
+
+    fun saveSession(user_id: String?, password: String?, session: String?, context: Context) {
+        saveCookies(user_id, password, session, context)
     }
 
     private fun saveCookies(user_id: String?, password: String?, session: String?, context: Context) {

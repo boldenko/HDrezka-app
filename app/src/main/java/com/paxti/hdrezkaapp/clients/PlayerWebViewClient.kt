@@ -13,7 +13,6 @@ import android.webkit.WebViewClient
 import com.paxti.hdrezkaapp.interfaces.IConnection
 import com.paxti.hdrezkaapp.objects.Film
 import com.paxti.hdrezkaapp.objects.SettingsData
-import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 
 
 class PlayerWebViewClient(val context: Context, val mainView: IConnection, val film: Film, val callback: () -> Unit) : WebViewClient() {
@@ -22,9 +21,7 @@ class PlayerWebViewClient(val context: Context, val mainView: IConnection, val f
         if (!checkUrl(request.url.toString())) {
             view.loadUrl(request.url.toString())
         }
-        val map = HashMap<String, String>()
-        map[SettingsData.APP_HEADER,] = IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE
-        view.loadUrl(request.url.toString(), map)
+        view.loadUrl(request.url.toString(), SettingsData.APP_HEADERS)
         return true
     }
 
@@ -33,7 +30,7 @@ class PlayerWebViewClient(val context: Context, val mainView: IConnection, val f
         if (!checkUrl(url)) {
             view.loadUrl(url)
         }
-        view.loadUrl(url, mapOf(Pair(SettingsData.APP_HEADER, IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE)))
+        view.loadUrl(url, SettingsData.APP_HEADERS)
         return true
     }
 
@@ -61,7 +58,8 @@ class PlayerWebViewClient(val context: Context, val mainView: IConnection, val f
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {
-        view?.evaluateJavascript("$.ajaxSetup({    beforeSend: function (xhr)    {       xhr.setRequestHeader('X-App-Hdrezka-App', '1');    }});", null)
+        val setHeaders = SettingsData.APP_HEADERS.entries.joinToString("") { "xhr.setRequestHeader('${it.key}', '${it.value}');" }
+        view?.evaluateJavascript("$.ajaxSetup({ beforeSend: function (xhr) { $setHeaders } });", null)
 
         // Move player at top
         val script1 = "javascript:document.querySelector('meta[name=\"viewport\"]').setAttribute('content', 'width=device-width,initial-scale=1.0');" +

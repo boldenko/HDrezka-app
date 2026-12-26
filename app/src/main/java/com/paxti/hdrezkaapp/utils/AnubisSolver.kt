@@ -2,7 +2,6 @@ package com.paxti.hdrezkaapp.utils
 
 import android.util.Log
 import android.webkit.CookieManager
-import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 import com.paxti.hdrezkaapp.objects.SettingsData
 import org.json.JSONObject
 import org.jsoup.Connection
@@ -73,7 +72,7 @@ object AnubisSolver {
 
             val passResponse = Jsoup.connect(origin + basePrefix + PASS_PATH)
                 .userAgent(SettingsData.mobileUserAgent)
-                .header(SettingsData.APP_HEADER, IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE)
+                .headers(SettingsData.APP_HEADERS)
                 .cookies(sessionCookies)
                 .data("id", id)
                 .data("response", solved.first)

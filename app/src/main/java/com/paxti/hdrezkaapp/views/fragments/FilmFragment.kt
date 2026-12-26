@@ -62,7 +62,6 @@ import com.paxti.hdrezkaapp.views.elements.CommentEditor
 import com.paxti.hdrezkaapp.views.tv.player.PlayerActivity
 import com.paxti.hdrezkaapp.views.viewsInterface.FilmView
 import androidx.transition.TransitionManager
-import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 import com.google.android.exoplayer2.util.Log
 import com.paxti.hdrezkaapp.db.BookmarkEntity
 import com.paxti.hdrezkaapp.db.WatchLaterEntity
@@ -424,9 +423,7 @@ class FilmFragment : Fragment(), FilmView {
         }
 
         playerView?.webChromeClient = activity?.let { PlayerChromeClient(it) }
-        val map = HashMap<String, String>()
-        map[SettingsData.APP_HEADER] = IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE
-        playerView?.loadUrl(link, map)
+        playerView?.loadUrl(link, SettingsData.APP_HEADERS)
     }
 
     class WebAppInterface(private val act: FragmentActivity) {

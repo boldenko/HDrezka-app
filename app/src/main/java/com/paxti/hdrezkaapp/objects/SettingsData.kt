@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.preference.PreferenceManager
+import com.paxti.hdrezkaapp.BuildConfig
 import com.paxti.hdrezkaapp.R
 import com.paxti.hdrezkaapp.constants.DeviceType
 import com.paxti.hdrezkaapp.constants.GridLayoutSizes
@@ -11,7 +12,16 @@ import com.paxti.hdrezkaapp.utils.FileManager
 
 object SettingsData {
     const val UIMODE_FILE = "uimode"
-    const val APP_HEADER = "X-App-Hdrezka-App"
+    // The provider's app gateway (e.g. hdrzk.org) only serves requests that carry both of
+    // these headers (the version must be present; its value isn't checked). Without them it
+    // answers 403, and the browser mirrors put an Anubis challenge in front instead.
+    // See docs/auth-restoration-findings.md.
+    const val APP_HEADER = "X-Hdrezka-Android-App"
+    const val APP_VERSION_HEADER = "X-Hdrezka-Android-App-Version"
+    val APP_HEADERS: Map<String, String> = mapOf(
+        APP_HEADER to "1",
+        APP_VERSION_HEADER to BuildConfig.VERSION_NAME
+    )
     const val UPDATE_URL = "https://gist.githubusercontent.com/paxti/4301fa7005c088a1a4e1cefef0c150a8/raw/app_config.json"
     const val SHARE_HOST = "rzk.link"
 

@@ -4,7 +4,6 @@ import android.webkit.CookieManager
 import android.util.Log
 import com.paxti.hdrezkaapp.objects.SettingsData
 import com.paxti.hdrezkaapp.utils.AnubisSolver
-import com.google.android.exoplayer2.metadata.icy.IcyHeaders
 import org.jsoup.Connection
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -43,7 +42,7 @@ object BaseModel {
             //.ignoreHttpErrors(true)
             //.followRedirects(false)
             .timeout(30000)
-            .header(SettingsData.APP_HEADER, IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE)
+            .headers(SettingsData.APP_HEADERS)
 
         // Carry any stored cookies (incl. the Anubis clearance cookie) for this host so
         // that, once a challenge has been solved, subsequent requests stay authorized.
@@ -80,7 +79,7 @@ object BaseModel {
             while (hops < 5) {
                 val response = Jsoup.connect(url)
                     .userAgent(SettingsData.mobileUserAgent)
-                    .header(SettingsData.APP_HEADER, IcyHeaders.REQUEST_HEADER_ENABLE_METADATA_VALUE)
+                    .headers(SettingsData.APP_HEADERS)
                     .followRedirects(false)
                     .ignoreContentType(true)
                     .ignoreHttpErrors(true)
@@ -113,6 +112,23 @@ object BaseModel {
         } catch (e: Exception) {
             Log.w(TAG, "Failed to resolve provider redirect for $current", e)
         }
+    }
+
+    /**
+     * Stores every `Set-Cookie` header of [response] in the Android [CookieManager] for the URL
+     * that actually answered, then flushes to disk. The raw header is handed over as-is so the
+     * cookie's own domain/path/expiry are honored (including `Max-Age=0` deletions the site sends
+     * to guests), and so it is shared with the WebView player.
+     */
+    fun persistCookies(response: Connection.Response) {
+        val setCookies = response.headers("Set-Cookie")
+        if (setCookies.isEmpty()) return
+        val cm = CookieManager.getInstance()
+        val url = response.url().toString()
+        for (header in setCookies) {
+            cm.setCookie(url, header)
+        }
+        cm.flush()
     }
 
     /**

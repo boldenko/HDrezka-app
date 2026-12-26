@@ -3,18 +3,17 @@ package com.paxti.hdrezkaapp.utils
 import android.webkit.CookieManager
 
 object CookieStorage {
+    /** Value of cookie [cookieName] stored for [siteName], or null if absent. Matches the name exactly. */
     fun getCookie(siteName: String?, cookieName: String?): String? {
-        var cookieValue: String? = null
-        val cookieManager: CookieManager = CookieManager.getInstance()
-        val cookies: String = cookieManager.getCookie(siteName)
-        val temp = cookies.split(";").toTypedArray()
-        for (ar1 in temp) {
-            if (ar1.contains(cookieName!!)) {
-                val temp1 = ar1.split("=").toTypedArray()
-                cookieValue = temp1[1]
-                break
+        if (siteName == null || cookieName == null) return null
+        val cookies: String = CookieManager.getInstance().getCookie(siteName) ?: return null
+        for (pair in cookies.split(";")) {
+            val idx = pair.indexOf('=')
+            if (idx <= 0) continue
+            if (pair.substring(0, idx).trim() == cookieName) {
+                return pair.substring(idx + 1).trim()
             }
         }
-        return cookieValue
+        return null
     }
 }
